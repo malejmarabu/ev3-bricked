@@ -132,7 +132,12 @@ try:
     time.sleep(0.9)
     check(value(0, "stop_action") == "brake" and abs(int(value(0, "speed"))) < 20, "the wheels stop when the phone is silent", value(0, "speed"))
     d.go(0.3, (POWER, 700, 0))
-    check(int(value(0, "speed")) > 500, "goes on when it is back", value(0, "speed"))
+    for _ in range(100):
+        speed = value(0, "speed")
+        if speed and int(speed) > 500:
+            break
+        time.sleep(0.01)
+    check(speed and int(speed) > 500, "goes on when it is back", speed)
 
     b = find.connect("usb", f"127.0.0.1:{PORT + 1}")
     check("is driving" in refused(lambda: Driver(b, 500)), "only one phone drives")

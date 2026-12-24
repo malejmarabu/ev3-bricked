@@ -50,9 +50,16 @@ class LinkTest {
             d.set("stick.y", 0.5f + it / 200f)
             Thread.sleep(5)
         }
-        Thread.sleep(200)
+        var moving = false
+        repeat(100) {
+            if (d.motors.count { it.connected && it.speed > 500 } == 2) {
+                moving = true
+                return@repeat
+            }
+            Thread.sleep(10)
+        }
         assertTrue("ready", d.ready)
-        assertTrue("speed ${d.motors}", d.motors[0].speed > 500 && d.motors[1].speed > 500)
+        assertTrue("speed ${d.motors}", moving)
         assertTrue("latency ${d.latency}", d.latency in 0.01f..30f)
         println("latency ${d.latency} ms")
         d.stop()

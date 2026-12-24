@@ -1,0 +1,3 @@
+#!/bin/sh
+# The command ev3 for Linux and macOS
+exec python3 "$(dirname "$(readlink -f "$0")")/ev3.pyz" "$@"

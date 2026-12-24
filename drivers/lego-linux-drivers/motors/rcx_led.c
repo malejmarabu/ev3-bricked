@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * RCX/Power Functions LED device driver for LEGO MINDSTORMS EV3
+ *
+ * Copyright (C) 2014-2015 David Lechner <david@lechnology.com>
+ */
+
+/**
+ * DOC: userspace
+ *
+ * The ``rcx-led`` module provides a `leds`_ interface for RCX motors, Power
+ * Functions motors or any other 9V rated LED connected to an output port.
+ */
+
+#include <linux/device.h>
+#include <linux/module.h>
+#include <linux/leds.h>
+#include <linux/slab.h>
+
+#include <lego.h>
+#include <dc_motor_class.h>
+#include <lego_port_class.h>
+
+struct rcx_led_data {
+	char name[LEGO_NAME_SIZE];
+	struct led_classdev cdev;
+	struct lego_device *motor;
+};
+
+static void rcx_led_brightness_set(struct led_classdev *led_cdev,
+				   enum led_brightness brightness)
+{
+	struct rcx_led_data *data =
+			container_of(led_cdev, struct rcx_led_data, cdev);
+	struct lego_port_device *port = data->motor->port;
+
+	port->dc_motor_ops->set_duty_cycle(port->context, brightness);
+}
+
+static enum led_brightness rcx_led_brightness_get(struct led_classdev *led_cdev)
+{
+	struct rcx_led_data *data =
+			container_of(led_cdev, struct rcx_led_data, cdev);
+	struct lego_port_device *port = data->motor->port;
+
+	return port->dc_motor_ops->get_duty_cycle(port->context);
+}
+
+/*
+ * Note: we use the term "motor" here because we call all output port devices
+ * motors event though they may not really be a motor.
+ */
+
+static int rcx_led_probe(struct lego_device *motor)
+{
+	struct rcx_led_data *data;
+	int err;
+
+	if (WARN_ON(!motor->port->dc_motor_ops))
+		return -EINVAL;
+
+	data = kzalloc(sizeof(struct rcx_led_data), GFP_KERNEL);
+	if (!data)
+		return -ENOMEM;
+
+	snprintf(data->name, LEGO_NAME_SIZE, "%s::brick-status", motor->port->address);
+	data->cdev.name = data->name;
+	data->cdev.default_trigger = "none";
+	data->cdev.brightness_set = rcx_led_brightness_set;
+	data->cdev.brightness_get = rcx_led_brightness_get;
+	data->cdev.brightness = LED_OFF;
+	data->cdev.max_brightness = 100;
+	data->motor = motor;
+
+	err = led_classdev_register(&motor->dev, &data->cdev);
+	if (err)
+		goto err_led_classdev_register;
+
+	dev_set_drvdata(&motor->dev, data);
+
+	motor->port->dc_motor_ops->set_command(motor->port->context,
+					    DC_MOTOR_INTERNAL_COMMAND_RUN_FORWARD);
+	dev_info(data->cdev.dev, "Bound to device '%s'\n",
+		 dev_name(&motor->dev));
+
+	return 0;
+
+err_led_classdev_register:
+	kfree(data);
+
+	return err;
+}
+
+static void rcx_led_remove(struct lego_device *motor)
+{
+	struct rcx_led_data *data = dev_get_drvdata(&motor->dev);
+
+	dev_info(data->cdev.dev, "Unregistered.\n");
+	led_classdev_unregister(&data->cdev);
+	motor->port->dc_motor_ops->set_command(motor->port->context,
+					    DC_MOTOR_INTERNAL_COMMAND_COAST);
+	dev_set_drvdata(&motor->dev, NULL);
+	kfree(data);
+}
+
+struct lego_device_driver rcx_led_driver = {
+	.probe	= rcx_led_probe,
+	.remove	= rcx_led_remove,
+	.driver = {
+		.name	= "rcx-led",
+		.owner	= THIS_MODULE,
+	},
+};
+lego_device_driver(rcx_led_driver);
+
+MODULE_DESCRIPTION("RCX/Power Functions LED driver for LEGO MINDSTORMS EV3");
+MODULE_AUTHOR("David Lechner <david@lechnology.com>");
+MODULE_LICENSE("GPL");
+MODULE_ALIAS("lego:rcx-led");
+

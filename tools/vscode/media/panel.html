@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-NONCE'">
+<title>EV3</title>
+<style>
+body { margin: 0; padding: 12px; color: var(--vscode-foreground); font: var(--vscode-font-size) var(--vscode-font-family); }
+main { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-start; justify-content: center; }
+#left { flex: 0 1 300px; min-width: 170px; }
+#brick { position: relative; outline: none; }
+#brick svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#lcd { position: absolute; left: 12.9167%; width: 74.1667%; image-rendering: pixelated; background: #b4c4a8; }
+.key { cursor: pointer; outline: none; }
+.key .cap { fill: #f1f1ee; stroke: #a9aba8; transition: fill .08s; }
+.key .mark { fill: #6d7072; }
+.key.dark .cap { fill: #55595c; stroke: #3c3f41; }
+.key.dark .mark { fill: none; stroke: #e8e8e6; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.key:hover .cap { fill: #fff; } .key.dark:hover .cap { fill: #6a6f72; }
+.key.down .cap { fill: #c9cbc8; } .key.dark.down .cap { fill: #3c3f41; }
+.key:focus-visible .cap { stroke: var(--vscode-focusBorder, #0078d4); stroke-width: 2.5; }
+.port rect { fill: #35383a; } .port text { fill: #9da09f; font: 600 9px sans-serif; text-anchor: middle; }
+.port.on rect { fill: #2f7d3b; } .port.on text { fill: #fff; }
+#led { fill: none; stroke: #55c23a; stroke-width: 3; } .off #led { stroke: #a9aba8; } .runs #led { stroke: #f0a020; }
+#title { font: 600 10px sans-serif; fill: #7b7e80; text-anchor: middle; }
+#bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+#summary { flex: 1; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+#stop { border: 1px solid var(--vscode-button-border, transparent); border-radius: 4px; padding: 4px 12px; cursor: pointer; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); font: inherit; }
+#stop:hover { background: var(--vscode-button-secondaryHoverBackground); }
+#stop:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
+section { flex: 1 1 300px; min-width: 0; max-width: 640px; }
+table { width: 100%; border-collapse: collapse; }
+td { padding: 6px 6px 6px 0; border-bottom: 1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
+td.port-name { width: 1.5em; font-weight: 600; }
+td.name { color: var(--vscode-descriptionForeground); overflow-wrap: anywhere; }
+td.value { padding-right: 0; text-align: right; font-variant-numeric: tabular-nums; }
+td canvas { width: 140px; height: 28px; display: block; }
+@media (max-width: 420px) { td.chart { display: none; } }
+#none { color: var(--vscode-descriptionForeground); margin: 6px 0; }
+.off section, .off #stop { display: none; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body class="off">
+<main>
+  <div id="left">
+    <div id="brick" role="group" aria-label="Brick">
+      <svg viewBox="0 0 240 344" id="art">
+        <defs><linearGradient id="body" x2="0" y2="1"><stop stop-color="#e9e9e6"/><stop offset="1" stop-color="#d2d3d0"/></linearGradient></defs>
+        <g id="ports"></g>
+        <rect id="case" x="4" y="22" width="232" height="300" rx="14" fill="url(#body)" stroke="#a9aba8"/>
+        <rect id="frame" x="21" y="39" width="198" height="148" rx="8" fill="#3b3f42"/>
+        <g id="buttons">
+        <rect id="led" x="95.5" y="227.5" width="49" height="49" rx="10"/>
+        <g class="key dark" data-key="back" role="button" tabindex="0" aria-label="Back"><title>Back (Esc)</title>
+          <rect class="cap" x="22" y="196" width="50" height="22" rx="6"/><path class="mark" d="M43 202l-5 5 5 5M38 207h12"/></g>
+        <g class="key" data-key="up" role="button" tabindex="0" aria-label="Up"><title>Up</title>
+          <path class="cap" d="M96 200h48q6 0 5 6l-3 14q-1 4-5 4h-42q-4 0-5-4l-3-14q-1-6 5-6z"/><path class="mark" d="M120 206l7 10h-14z"/></g>
+        <g class="key" data-key="left" role="button" tabindex="0" aria-label="Left"><title>Left</title>
+          <path class="cap" d="M50 234q0-6 6-5l32 3q4 1 4 5v30q0 4-4 5l-32 3q-6 1-6-5z"/><path class="mark" d="M61 252l12-8v16z"/></g>
+        <g class="key" data-key="right" role="button" tabindex="0" aria-label="Right"><title>Right</title>
+          <path class="cap" d="M190 234q0-6-6-5l-32 3q-4 1-4 5v30q0 4 4 5l32 3q6 1 6-5z"/><path class="mark" d="M179 252l-12-8v16z"/></g>
+        <g class="key" data-key="down" role="button" tabindex="0" aria-label="Down"><title>Down</title>
+          <path class="cap" d="M96 304h48q6 0 5-6l-3-14q-1-4-5-4h-42q-4 0-5 4l-3 14q-1 6 5 6z"/><path class="mark" d="M120 298l7-10h-14z"/></g>
+        <g class="key dark" data-key="enter" role="button" tabindex="0" aria-label="Enter"><title>Enter</title>
+          <rect class="cap" x="100" y="232" width="40" height="40" rx="6"/></g>
+        <text id="title" x="205" y="211"></text>
+        </g>
+      </svg>
+      <canvas id="lcd" width="178" height="128" role="img" aria-label="Display of the brick"></canvas>
+    </div>
+    <div id="bar"><p id="summary" aria-live="polite">No brick is connected.</p><button id="stop" hidden>Stop</button></div>
+  </div>
+  <section id="devices">
+    <p id="none">No motors or sensors are connected.</p>
+    <table><tbody id="rows"></tbody></table>
+  </section>
+</main>
+<script nonce="NONCE">
+const vscode = acquireVsCodeApi();
+const $ = id => document.getElementById(id);
+const lcd = $('lcd').getContext('2d');
+const history = new Map(), rows = new Map(), ports = {}, lower = [];
+const color = getComputedStyle(document.body).getPropertyValue('--vscode-charts-blue') || '#3794ff';
+
+['A', 'B', 'C', 'D', '1', '2', '3', '4'].forEach((name, i) => {
+    const x = 27 + 50 * (i % 4), g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'port');
+    g.innerHTML = i < 4 ? `<rect x="${x}" y="4" width="36" height="26" rx="4"/><text x="${x + 18}" y="16">${name}</text>`
+        : `<rect x="${x}" y="-8" width="36" height="26" rx="4"/><text x="${x + 18}" y="13">${name}</text>`;
+    const tip = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+    g.append(tip);
+    $('ports').append(g);
+    if (i > 3) lower.push(g);
+    ports[name] = { g, tip };
+});
+
+// Which parts are drawn. The rest of the brick moves together. The same is in BrickView.java.
+function parts({ display, buttons, ports: sockets }) {
+    const shift = display ? 0 : -158, bottom = buttons ? 322 + shift : 201, first = sockets ? 0 : 20, height = bottom + (sockets ? 22 : 2) - first;
+    $('brick').hidden = !display && !buttons;
+    $('brick').style.aspectRatio = `240 / ${height}`;
+    $('art').setAttribute('viewBox', `0 ${first} 240 ${height}`);
+    $('case').setAttribute('height', bottom - 22);
+    $('frame').toggleAttribute('hidden', !display);
+    $('lcd').hidden = !display;
+    $('lcd').style.top = `${(49 - first) / height * 100}%`;
+    $('lcd').style.height = `${128 / height * 100}%`;
+    $('buttons').toggleAttribute('hidden', !buttons);
+    $('buttons').setAttribute('transform', `translate(0 ${shift})`);
+    $('ports').toggleAttribute('hidden', !sockets);
+    for (const g of lower) g.setAttribute('transform', `translate(0 ${bottom})`);
+    $('devices').hidden = !sockets;
+}
+parts({ display: true, buttons: true, ports: true });
+
+// A button that is held here is held on the brick too.
+function press(key, since) { vscode.postMessage({ key, time: Math.min(6000, Math.max(80, Math.round(performance.now() - since))) }); }
+for (const b of document.querySelectorAll('.key')) {
+    let since;
+    const up = send => () => { if (since === undefined) return; if (send) press(b.dataset.key, since); since = undefined; b.classList.remove('down'); };
+    b.onpointerdown = e => { if (e.button) return; b.setPointerCapture(e.pointerId); since = performance.now(); b.classList.add('down'); };
+    b.onpointerup = up(true);
+    b.onpointercancel = up(false);
+}
+const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'enter', Escape: 'back', Backspace: 'back' };
+const held = new Map();
+$('brick').addEventListener('keydown', e => {
+    const own = e.target.closest?.('.key')?.dataset.key;
+    const key = (e.key === 'Enter' || e.key === ' ') && own ? own : keys[e.key];
+    if (!key || e.ctrlKey || e.altKey || e.metaKey) return;
+    e.preventDefault();
+    if (held.has(e.code)) return;
+    held.set(e.code, [key, performance.now()]);
+    document.querySelector(`[data-key=${key}]`).classList.add('down');
+});
+const release = send => e => {
+    for (const [code, [key, since]] of held) {
+        if (e.code && e.code !== code) continue;
+        held.delete(code);
+        document.querySelector(`[data-key=${key}]`).classList.remove('down');
+        if (send) press(key, since);
+    }
+};
+addEventListener('keyup', release(true));
+addEventListener('blur', release(false));
+$('stop').onclick = () => vscode.postMessage({ stop: true });
+
+function row(id) {
+    if (rows.has(id)) return rows.get(id);
+    const tr = document.createElement('tr');
+    const cells = ['port-name', 'name', 'chart', 'value'].map(c => { const td = document.createElement('td'); td.className = c; tr.append(td); return td; });
+    const chart = document.createElement('canvas');
+    chart.width = 280; chart.height = 56;
+    cells[2].append(chart);
+    $('rows').append(tr);
+    const r = { tr, cells, chart: chart.getContext('2d') };
+    rows.set(id, r);
+    return r;
+}
+
+function show(port, name, value, text) {
+    ports[port].g.classList.toggle('on', !!name);
+    ports[port].tip.textContent = `${port}: ${name || 'nothing'}`;
+    if (!name) { rows.get(port)?.tr.remove(); rows.delete(port); history.delete(port); return; }
+    const r = row(port);
+    if (r.name !== name) { r.name = name; history.set(port, []); }
+    const h = history.get(port);
+    h.push(value); if (h.length > 140) h.shift();
+    r.cells[0].textContent = port; r.cells[1].textContent = name; r.cells[3].textContent = text;
+    const low = Math.min(...h), span = Math.max(...h) - low || 1, c = r.chart;
+    c.clearRect(0, 0, 280, 56);
+    c.strokeStyle = color; c.lineWidth = 2; c.beginPath();
+    h.forEach((v, i) => c.lineTo(i * 2, 52 - (v - low) / span * 48));
+    c.stroke();
+}
+
+function off(text) {
+    document.body.classList.add('off');
+    document.body.classList.remove('runs');
+    lcd.fillStyle = '#b4c4a8';
+    lcd.fillRect(0, 0, 178, 128);
+    for (const p of Object.keys(ports)) show(p);
+    $('title').textContent = '';
+    $('summary').textContent = text;
+}
+
+addEventListener('message', ({ data }) => {
+    if (data.parts) parts(data.parts);
+    if (data.off) return off(data.off);
+    if (data.name) { $('title').textContent = data.name.length > 9 ? data.name.slice(0, 8) + '…' : data.name; document.body.classList.remove('off'); }
+    if (data.screen?.data) {
+        const { width, height, data: hex } = data.screen, image = lcd.createImageData(width, height);
+        for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+            const dark = parseInt(hex.substr((23 * y + (x >> 3)) * 2, 2), 16) & 0x80 >> (x & 7);
+            image.data.set(dark ? [28, 36, 28, 255] : [180, 196, 168, 255], 4 * (y * width + x));
+        }
+        lcd.putImageData(image, 0, 0);
+    }
+    const s = data.state;
+    if (!s) return;
+    document.body.classList.toggle('runs', !!s.program);
+    $('stop').hidden = !s.program;
+    $('summary').textContent = `Battery ${s.battery.percent} % (${(s.battery.mv / 1000).toFixed(2)} V)${s.program ? `, runs ${s.program}` : ''}`;
+    for (const m of s.motors) show(m.port, m.name, m.position, `${m.position}°  ${m.speed}°/s`);
+    for (const e of s.sensors) show(String(e.port), e.name && `${e.name} ${e.mode}`, e.values?.[0] ?? 0, `${e.values?.join('  ')} ${e.units}`);
+    $('none').hidden = rows.size > 0;
+});
+vscode.postMessage({ ready: true });
+</script>
+</body>
+</html>

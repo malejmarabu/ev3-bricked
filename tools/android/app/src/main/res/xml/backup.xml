@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- Vehicles are kept, the keys of bricks stay in this phone. -->
+    <cloud-backup><exclude domain="sharedpref" path="keys.xml" /></cloud-backup>
+    <device-transfer><exclude domain="sharedpref" path="keys.xml" /></device-transfer>
+</data-extraction-rules>

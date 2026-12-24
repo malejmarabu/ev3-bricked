@@ -1,0 +1,93 @@
+# The tag v1.2.3 makes a draft of a release with all files. It becomes public only when you publish it.
+# Started by hand it only builds the files, they are in the results of the run.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - if: github.ref_type == 'tag'
+        run: |
+          [[ "$GITHUB_REF_NAME" == "v$(cat VERSION)" ]] || { echo "::error::the tag is $GITHUB_REF_NAME, but the file VERSION has $(cat VERSION)"; exit 1; }
+
+  test:
+    needs: version
+    uses: ./.github/workflows/test.yml
+
+  system:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    container:
+      image: debian:forky
+      options: --privileged -v /dev:/dev
+    steps:
+      - run: apt-get update -q && apt-get install -q -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - shell: bash
+        run: scripts/release_in_debian.sh 2>&1 | tee /tmp/log
+      - if: failure()
+        run: scripts/ci_error.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: system
+          path: output/release/
+          if-no-files-found: error
+
+  # only with an own key in the secrets, see docs/12-releasing.md
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      KEY: ${{ secrets.EV3_ANDROID_KEY_BASE64 }}
+      EV3_ANDROID_PASSWORD: ${{ secrets.EV3_ANDROID_PASSWORD }}
+    steps:
+      - if: env.KEY == ''
+        run: echo "::notice::there is no key in the secrets, the release is without the app for Android"
+      - if: env.KEY != ''
+        uses: actions/checkout@v7
+      - if: env.KEY != ''
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: env.KEY != ''
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" >/dev/null
+          export EV3_ANDROID_KEY="$RUNNER_TEMP/key.jks"
+          base64 -d <<<"$KEY" >"$EV3_ANDROID_KEY"
+          ./build.sh android
+      - if: env.KEY != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: output/tools/ev3-bricked-*.apk
+          if-no-files-found: error
+
+  draft:
+    if: github.ref_type == 'tag'
+    needs: [test, system, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - run: |
+          cd files
+          rm -f SHA256SUMS
+          sha256sum -- * >../SHA256SUMS && mv ../SHA256SUMS .
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Bricked OS ${GITHUB_REF_NAME#v}" --generate-notes -- *

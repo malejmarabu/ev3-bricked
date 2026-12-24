@@ -1,0 +1,4 @@
+# The kernel is next to this repository.
+[submodule "kernel/linux-7.3.1"]
+	path = kernel/linux-7.3.1
+	url = ../ev3-bricked-linux.git

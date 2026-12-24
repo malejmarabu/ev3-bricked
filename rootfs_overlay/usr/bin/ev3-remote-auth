@@ -1,0 +1,17 @@
+#!/bin/sh
+# Used by ev3netd: exit 0 only if root has a password, so that SSH never opens a
+# passwordless root account.
+# DEV_PASSWORD from EV3BOOT.INI is applied once and then blanked in the file.
+INI="${EV3_INI:-/media/bootfs/EV3BOOT.INI}"
+
+if [ -f "$INI" ]; then
+    pw="$(sed -n 's/^[[:space:]]*DEV_PASSWORD[[:space:]]*=[[:space:]]*//p' "$INI" | tr -d '\r' | tail -n 1)"
+    if [ -n "$pw" ]; then
+        if printf 'root:%s\n' "$pw" | chpasswd -c sha256 >/dev/null 2>&1; then
+            sed -i 's/^\([[:space:]]*DEV_PASSWORD[[:space:]]*=\).*/\1/' "$INI"
+            sync
+        fi
+    fi
+fi
+
+grep -q '^root:\$' /etc/shadow

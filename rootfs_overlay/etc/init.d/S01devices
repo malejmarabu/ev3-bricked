@@ -1,0 +1,30 @@
+#!/bin/sh
+# S01devices — device links, sensor daemon, swap and the speed of the processor.
+# The menu is already running, /proc, /sys, /dev, /run and the SD card are mounted by ev3_init.
+# EV3 UART sensors go first, a program may need them right after the start
+/usr/bin/ev3-uart-ld >/dev/null 2>&1 &
+
+mkdir -p /run/dbus /var/lib/dbus /var/log /dev/input/by-path
+chmod 1777 /tmp
+ln -sf /dev/input/event1 /dev/input/by-path/platform-gpio-keys.0-event
+ln -sf /dev/input/event1 /dev/input/by-path/platform-gpio_keys-event
+ln -sf /dev/input/event0 /dev/input/by-path/platform-sound-event
+
+# 24 MiB of compressed swap, the brick has 64 MiB of memory
+for m in lzo_compress lzo_decompress zsmalloc zram; do modprobe $m; done 2>/dev/null
+if [ -d /sys/block/zram0 ]; then
+    echo lzo-rle > /sys/block/zram0/comp_algorithm
+    echo 25165824 > /sys/block/zram0/disksize
+    mkswap /dev/zram0 >/dev/null && swapon /dev/zram0
+    echo 80 > /proc/sys/vm/swappiness
+    echo 150 > /proc/sys/vm/vfs_cache_pressure
+fi
+
+# The governor chosen in the menu. The kernel loads its module by itself.
+modprobe cpufreq-dt 2>/dev/null
+if [ -d /sys/devices/system/cpu/cpu0/cpufreq ]; then
+    governor=$(sed -n 's/^gov=//p' /etc/ev3menu.conf 2>/dev/null)
+    cd /sys/devices/system/cpu/cpu0/cpufreq
+    echo "${governor:-ondemand}" > scaling_governor 2>/dev/null || echo performance > scaling_governor
+fi
+exit 0

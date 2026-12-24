@@ -1,0 +1,8 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string", "description": "Name of the program on the brick" },
+    "main": { "type": "string", "description": "The file that starts: main.py, or the main class in Java. C++ compiles all files." }
+  }
+}

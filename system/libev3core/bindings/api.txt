@@ -1,0 +1,35 @@
+# The common API of C++, Python and Java. test/api.py checks that all of them have it.
+#
+#   name     method, e.g. run_angle, in Java runAngle
+#   name*    value, e.g. speed*, in Java getSpeed
+#   name=    field, the same everywhere
+# Names with is_ and "wait" (in Java await) follow the rules of each language.
+
+Motor            port* is_connected name* position* speed* max_speed* is_running is_stalled is_holding run run_direct run_angle run_target run_time wait stop hold reset_position set_ramp on_stop
+DriveBase        drive straight turn arc wait stop is_running distance* angle* reset
+Sensor           port* is_connected name* mode* set_mode modes* units* value* float_value* values* command
+TouchSensor      is_pressed
+ColorSensor      color* reflected* ambient* rgb*
+UltrasonicSensor distance* is_other_sensor_present
+GyroSensor       angle* rate* reset
+InfraredSensor   proximity* beacon* button*
+LightSensor      reflected* ambient*
+SoundSensor      level*
+Buttons          pressed* is_pressed wait on_event
+Leds             set off
+Sound            beep play_tone play_file is_playing wait stop volume* set_volume
+Display          clear update text pixel line rect circle bitmap
+Battery          voltage_mv* current_ma* percentage* is_rechargeable
+Connection       is_open address* send receive wait close
+Network          status* address* is_connected name* set_name use_dhcp set_address connect accept
+Wifi             is_available is_enabled set_enabled is_connected network* address* scan connect disconnect forget
+Bluetooth        is_available is_enabled set_enabled is_visible set_visible is_connected name* set_name address* scan devices* pair pairing_request* answer connect disconnect forget open_serial
+Usb              mode* set_mode is_connected
+WifiNetwork      name= signal= secured= saved= connected=
+BluetoothDevice  address= name= paired= connected= signal= kind= network=
+PairingRequest   name= code=
+Port             S1= S2= S3= S4= A= B= C= D=
+Stop             COAST= BRAKE= HOLD=
+Color            NONE= BLACK= BLUE= GREEN= YELLOW= RED= WHITE= BROWN=
+LedColor         OFF= GREEN= RED= ORANGE=
+Button           UP= DOWN= LEFT= RIGHT= ENTER= BACK=

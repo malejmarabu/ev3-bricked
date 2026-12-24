@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* ARM Versatile PB (QEMU "versatilepb") with the simulated EV3 peripherals. */
+#include "versatile-pb.dts"
+
+/ {
+	model = "LEGO EV3 driver test (Versatile PB)";
+
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		/* backing store for the fake pin multiplexer */
+		pinmux_ram: pinmux@3e00000 {
+			reg = <0x03e00000 0x1000>;
+			no-map;
+		};
+	};
+
+	pinmux: pinmux@3e00000 {
+		compatible = "pinctrl-single";
+		reg = <0x03e00000 0x1000>;
+		#pinctrl-cells = <1>;
+		pinctrl-single,register-width = <32>;
+		pinctrl-single,function-mask = <0xffffffff>;
+
+		in1_default: in1-default-pins {
+			pinctrl-single,pins = <0x0 0>;
+		};
+		in1_i2c: in1-i2c-pins {
+			pinctrl-single,pins = <0x0 1>;
+		};
+		in1_uart: in1-uart-pins {
+			pinctrl-single,pins = <0x0 2>;
+		};
+	};
+
+	mock: mock-ev3 {
+		compatible = "ev3dev,mock-ev3";
+		gpio-controller;
+		#gpio-cells = <2>;
+		#pwm-cells = <3>;
+
+		mock_adc: adc {
+			#io-channel-cells = <1>;
+		};
+		mock_tacho: tacho {
+			#io-channel-cells = <1>;
+		};
+	};
+
+	ev3-ports {
+		compatible = "ev3dev,ev3-ports";
+
+		in1 {
+			compatible = "ev3dev,ev3-input-port";
+			pinctrl-names = "default", "i2c", "uart";
+			pinctrl-0 = <&in1_default>;
+			pinctrl-1 = <&in1_i2c>;
+			pinctrl-2 = <&in1_uart>;
+			io-channels = <&mock_adc 0>, <&mock_adc 1>;
+			io-channel-names = "pin1", "pin6";
+			pin1-gpios = <&mock 0 0>;
+			pin2-gpios = <&mock 1 0>;
+			pin5-gpios = <&mock 2 0>;
+			pin6-gpios = <&mock 3 0>;
+			buf-ena-gpios = <&mock 4 1>;
+			ev3dev,tty-name = "ttyAMA1";
+			ev3dev,i2c-adapter = <3>;
+			i2c-clk-gpios = <&mock 5 0>;
+		};
+
+		outA {
+			compatible = "ev3dev,ev3-output-port";
+			io-channels = <&mock_adc 2>;
+			io-channel-names = "pin5";
+			pin1-gpios = <&mock 16 0>;
+			pin2-gpios = <&mock 17 0>;
+			pin5-det-gpios = <&mock 18 0>;
+			pin5-gpios = <&mock 19 0>;
+			pin6-gpios = <&mock 20 0>;
+			pwms = <&mock 0 100000 0>;
+			pwm-names = "motor";
+
+			motor {
+				io-channels = <&mock_tacho 0>, <&mock_tacho 1>;
+				io-channel-names = "position", "speed";
+			};
+		};
+	};
+
+	battery {
+		compatible = "lego,ev3-battery";
+		io-channels = <&mock_adc 4>, <&mock_adc 5>;
+		io-channel-names = "voltage", "current";
+		rechargeable-gpios = <&mock 25 1>;
+	};
+
+	sound {
+		compatible = "ev3dev,ev3-sound";
+		label = "LEGO MINDSTORMS EV3 Speaker";
+		enable-gpios = <&mock 24 0>;
+		pwms = <&mock 1 15625 0>;
+		pwm-names = "speaker";
+	};
+};

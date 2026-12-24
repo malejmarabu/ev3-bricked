@@ -1,0 +1,8 @@
+#!/bin/sh
+# S31link.bg — uploads and runs programs of a computer (tool ev3, VS Code, IntelliJ IDEA).
+mkdir -p /run/ev3
+sleep 3 # the menu comes first and the network is not ready sooner
+while :; do
+    /usr/bin/ev3link 2>/run/ev3/link.log
+    sleep 3
+done

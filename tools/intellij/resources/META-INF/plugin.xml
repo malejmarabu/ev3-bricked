@@ -1,0 +1,60 @@
+<idea-plugin>
+  <id>dev.bricked.ev3</id>
+  <name>EV3 Bricked OS</name>
+  <version>1.0.0</version>
+  <vendor url="@REPOSITORY@">malejmarabu</vendor>
+  <description><![CDATA[
+    <p>Run and debug <b>Java, Python and C++</b> on an EV3 brick with <a href="@REPOSITORY@">Bricked OS</a>, over a USB cable, Wi-Fi or Bluetooth.</p>
+    <ul>
+      <li><b>Run:</b> the green triangle builds, uploads and starts the program. Its output is in the Run window.</li>
+      <li><b>Debug:</b> breakpoints with conditions, steps, variables that can be changed, exceptions.</li>
+      <li><b>Connection:</b> the brick is found by itself. Bluetooth needs only pairing, no network (PAN).</li>
+      <li><b>Tool window EV3:</b> live display, buttons, motors, sensors and files of the brick. The eye hides what you do not need.</li>
+      <li><b>Care of the brick:</b> updates of the system, restart, rename, SSH.</li>
+    </ul>
+    <p>Needs an EV3 brick with Bricked OS on its SD card and Python 3.9 or newer on the computer. It does not work with the original firmware, leJOS or ev3dev.</p>
+    <p>LEGO, MINDSTORMS and EV3 are trademarks of the LEGO Group, which does not sponsor, authorize or endorse this project.</p>
+  ]]></description>
+  <change-notes><![CDATA[
+    <p><b>1.0.0</b>, the first version: running, debugging, live view of the brick, files and updates of the system.</p>
+  ]]></change-notes>
+  <idea-version since-build="253"/>
+  <depends>com.intellij.modules.platform</depends>
+
+  <extensions defaultExtensionNs="com.intellij">
+    <configurationType implementation="dev.bricked.idea.Ev3ConfigurationType"/>
+    <programRunner implementation="dev.bricked.idea.Ev3Debugger$Runner"/>
+    <xdebugger.breakpointType implementation="dev.bricked.idea.Ev3Debugger$LineBreakpoints"/>
+    <runConfigurationProducer implementation="dev.bricked.idea.Ev3Producer"/>
+    <toolWindow id="EV3" anchor="right" icon="dev.bricked.idea.Icons.EV3" factoryClass="dev.bricked.idea.Ev3Window"/>
+    <statusBarWidgetFactory id="EV3" implementation="dev.bricked.idea.Ev3Widget"/>
+    <applicationConfigurable parentId="tools" instance="dev.bricked.idea.Ev3Settings" id="dev.bricked.ev3" displayName="EV3"/>
+    <notificationGroup id="EV3" displayType="BALLOON"/>
+  </extensions>
+
+  <actions>
+    <group id="Ev3.Menu" text="EV3" popup="true" icon="dev.bricked.idea.Icons.EV3">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+      <action id="Ev3.Stop" class="dev.bricked.idea.Actions$Stop" text="Stop the Program" icon="AllIcons.Actions.Suspend"/>
+      <action id="Ev3.Push" class="dev.bricked.idea.Actions$Push" text="Upload to EV3" icon="AllIcons.Actions.Upload"/>
+      <action id="Ev3.Screen" class="dev.bricked.idea.Actions$Screen" text="Save a Picture of the Display…"/>
+      <action id="Ev3.Logs" class="dev.bricked.idea.Actions$Logs" text="System Log"/>
+      <separator/>
+      <action id="Ev3.Choose" class="dev.bricked.idea.Actions$Choose" text="Choose the Brick…"/>
+      <action id="Ev3.Ssh" class="dev.bricked.idea.Actions$Ssh" text="SSH"/>
+      <action id="Ev3.Update" class="dev.bricked.idea.Actions$Update" text="Update of the Brick…"/>
+      <action id="Ev3.Java" class="dev.bricked.idea.Actions$Java" text="Install Java on the Brick…"/>
+      <action id="Ev3.Rename" class="dev.bricked.idea.Actions$Rename" text="Rename the Brick…"/>
+      <action id="Ev3.Reboot" class="dev.bricked.idea.Actions$Reboot" text="Restart the Brick"/>
+      <action id="Ev3.Off" class="dev.bricked.idea.Actions$Off" text="Switch the Brick Off"/>
+      <separator/>
+      <action id="Ev3.New" class="dev.bricked.idea.Actions$New" text="EV3 Project…" icon="dev.bricked.idea.Icons.EV3">
+        <add-to-group group-id="FileOpenGroup" anchor="first"/>
+      </action>
+    </group>
+    <reference ref="Ev3.Push">
+      <add-to-group group-id="ProjectViewPopupMenuRunGroup" anchor="last"/>
+      <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+    </reference>
+  </actions>
+</idea-plugin>

@@ -1,0 +1,17 @@
+#!/bin/sh
+# S90resize.bg — First boot: grow the EXT4 root partition to the whole SD card, in the background
+FLAG="/media/bootfs/.resized"
+
+[ -f "$FLAG" ] && exit 0
+[ -b /dev/mmcblk0p2 ] || exit 0
+
+echo "[resize] First boot detected. Expanding EXT4 partition..."
+# The flag is written only on success, so a failed run is retried next boot.
+if /usr/bin/ev3growfs /dev/mmcblk0 /dev/mmcblk0p2 2 /; then
+    touch "$FLAG"
+    sync
+else
+    echo "[resize] Expansion failed, will retry on next boot."
+    exit 1
+fi
+exit 0

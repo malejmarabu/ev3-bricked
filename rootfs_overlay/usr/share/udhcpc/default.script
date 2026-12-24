@@ -1,0 +1,38 @@
+#!/bin/sh
+# Applies a DHCP lease. Also called by ev3netd for a static address.
+# METRIC orders the interfaces: the lowest one is used for the Internet.
+[ -n "$1" ] && [ -n "$interface" ] || { echo "called by udhcpc" >&2; exit 1; }
+
+metric="${METRIC:-50}"
+state=/run/ev3
+mkdir -p "$state"
+
+# /etc/resolv.conf has the name servers of all interfaces, the preferred first.
+write_resolv() {
+    for f in "$state"/resolv.[0-9]*; do
+        [ -f "$f" ] && cat "$f"
+    done > "$state/resolv.new"
+    mv "$state/resolv.new" /run/resolv.conf
+}
+
+case "$1" in
+deconfig)
+    ifconfig "$interface" 0.0.0.0 up
+    rm -f "$state/resolv.$metric"
+    write_resolv
+    ;;
+bound|renew)
+    ifconfig "$interface" "$ip" netmask "${subnet:-255.255.255.0}"
+    while route del default dev "$interface" 2>/dev/null; do :; done
+    for r in $router; do
+        route add default gw "$r" dev "$interface" metric "$metric"
+        break
+    done
+    {
+        [ -n "$domain" ] && echo "search $domain"
+        for d in $dns; do echo "nameserver $d"; done
+    } > "$state/resolv.$metric"
+    write_resolv
+    ;;
+esac
+exit 0

@@ -1,0 +1,15 @@
+name: Something does not work
+description: A problem with the system, the command ev3 or an extension
+body:
+  - type: textarea
+    attributes: { label: What happened, description: What did you do, what did you expect and what did you get? }
+    validations: { required: true }
+  - type: dropdown
+    attributes: { label: Where, options: [The brick, VS Code, IntelliJ IDEA, The command ev3] }
+    validations: { required: true }
+  - type: dropdown
+    attributes: { label: Connection, options: [USB, Wi-Fi, Bluetooth, None] }
+  - type: input
+    attributes: { label: Versions, description: "The output of: ev3 --version, and the system of the brick from: ev3 info" }
+  - type: textarea
+    attributes: { label: Log, description: "The output of: ev3 logs. Check that it has nothing private in it.", render: text }

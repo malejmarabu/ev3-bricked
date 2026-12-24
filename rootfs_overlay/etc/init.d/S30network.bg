@@ -1,0 +1,8 @@
+#!/bin/sh
+# S30network.bg — USB, Wi-Fi, Bluetooth, SSH and ev3.local, all in ev3netd.
+# Settings are in /etc/ev3net.conf, the command line tool is ev3net.
+mkdir -p /run/ev3
+while :; do
+    /usr/bin/ev3netd 2>/run/ev3/netd.log
+    sleep 3
+done

@@ -1,0 +1,21 @@
+#!/bin/sh
+export PATH=/home/root/bricked/bin:/bin:/sbin:/usr/bin:/usr/sbin HOME=/home/root
+mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t devtmpfs dev /dev; mount -t tmpfs tmpfs /tmp
+mkdir -p /run/ev3 /dev/pts; mount -t devpts devpts /dev/pts
+if grep -q only=bench /proc/cmdline; then sh /jtest/bench.sh; sync; reboot -f; fi
+ev3netd 2>/dev/null &
+python3 /jtest/keys.py &
+i=0; while [ ! -p /tmp/keys ] && [ $i -lt 100 ]; do usleep 100000; i=$((i + 1)); done
+# With only=classes it also prints which classes the programs load.
+n=0
+list() { ! grep -q only=classes /proc/cmdline || { n=$((n + 1)); export EXTRA_JVM_OPTS="-XX:DumpLoadedClassList=/tmp/classes$n"; }; }
+list; jrun -cp /jtest/classes HardwareTest
+for jar in /jtest/*.jar; do
+	[ -f "$jar" ] || continue
+	list; timeout 30 jrun -jar "$jar" > /tmp/out 2>&1 </dev/null
+	code=$?
+	if grep -qE 'Exception|Error' /tmp/out; then echo "FAIL  $jar ($code)"; cat /tmp/out; else echo "ok    $jar ($code)"; fi
+done
+[ $n = 0 ] || cat /tmp/classes* | sort -u | sed 's/^/CLASS /'
+dmesg | grep -E 'WARNING:|BUG:|Oops'
+sync; reboot -f

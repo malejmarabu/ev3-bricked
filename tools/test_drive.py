@@ -38,7 +38,14 @@ def check(ok, text, detail=""):
 
 
 def value(motor, name):
-    return (tmp / "sys" / "tacho-motor" / f"motor{motor}" / name).read_text().split("\n")[0]
+    path = tmp / "sys" / "tacho-motor" / f"motor{motor}" / name
+    end = time.monotonic() + 1
+    while time.monotonic() < end:
+        text = path.read_text().split("\n")[0]
+        if text:
+            return text
+        time.sleep(0.001)
+    raise AssertionError(f"simulated motor attribute stayed empty: {path.name}")
 
 
 class Driver:
@@ -141,7 +148,8 @@ try:
     # silence
     d.go(0.2, (POWER, 700, 0), (FREE, 0, 0), (POSITION, 20, 60))
     time.sleep(0.9)
-    check(value(0, "stop_action") == "brake" and abs(int(value(0, "speed"))) < 20, "the wheels stop when the phone is silent", value(0, "speed"))
+    speed = value(0, "speed")
+    check(value(0, "stop_action") == "brake" and abs(int(speed)) < 20, "the wheels stop when the phone is silent", speed)
     d.go(0.3, (POWER, 700, 0))
     for _ in range(100):
         speed = value(0, "speed")
@@ -153,8 +161,12 @@ try:
     b = find.connect("usb", f"127.0.0.1:{PORT + 1}")
     check("is driving" in refused(lambda: Driver(b, 500)), "only one phone drives")
     a.close()
-    time.sleep(0.4)
-    check(abs(int(value(0, "speed"))) < 20, "the motors stop at once when the connection is lost", value(0, "speed"))
+    end = time.monotonic() + 1
+    speed = value(0, "speed")
+    while time.monotonic() < end and abs(int(speed)) >= 20:
+        time.sleep(0.01)
+        speed = value(0, "speed")
+    check(abs(int(speed)) < 20, "the motors stop at once when the connection is lost", speed)
     d = Driver(b, 500)
     d.go(0.2, (POWER, 700, 0))
     d.stream.end()

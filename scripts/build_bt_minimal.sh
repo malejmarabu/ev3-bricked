@@ -62,7 +62,7 @@ fi
 
 # 2. zlib (static only)
 if [[ ! -f "$SYSROOT/usr/lib/libz.a" ]]; then
-    tb="$(fetch https://zlib.net/fossils/zlib-1.3.1.tar.gz \
+    tb="$(fetch https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz \
         9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23)"
     rm -rf "$WORK_DIR/zlib-1.3.1"
     tar -C "$WORK_DIR" -xf "$tb"
@@ -98,6 +98,21 @@ if [[ ! -f "$SYSROOT/usr/lib/pkgconfig/glib-2.0.pc" ]]; then
     tar -C "$WORK_DIR" -xf "$tb"
     (
         cd "$WORK_DIR/glib-2.56.4"
+        python3 - gio/gdbus-2.0/codegen/utils.py <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+source = source.replace("import distutils.version\n", "")
+source = source.replace(
+    "return (distutils.version.LooseVersion(v), key[1])",
+    "return (tuple(int(part) for part in v.split('.')), key[1])",
+)
+if "distutils.version" in source:
+    raise SystemExit("GLib code generator still depends on removed distutils")
+path.write_text(source)
+PY
         cat > config.cache << 'EOF'
 glib_cv_stack_grows=no
 glib_cv_uscore=no

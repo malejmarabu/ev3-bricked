@@ -702,7 +702,11 @@ build_release() {
     step "packing the release $version"
     bash "$ROOT_DIR/tools/build.sh" "$out"
     [[ -f "$out/ev3-intellij.zip" ]] || die "the plugin for IntelliJ IDEA was not built"
-    build_android "$out" || log "the release is without the app"
+    if [[ "${SKIP_ANDROID:-0}" == "1" ]]; then
+        log "Android app is built by the release workflow's Android job"
+    else
+        build_android "$out" || log "the release is without the app"
+    fi
     ( cd "$out"
       mv ev3-vscode.vsix "ev3-bricked-$version.vsix"
       mv ev3-intellij.zip "ev3-bricked-intellij-$version.zip"

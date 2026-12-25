@@ -8,8 +8,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -q -y --no-install-recommends \
-    ca-certificates curl git python3 xz-utils zip unzip cpio file procps \
-    gcc g++ make cmake bc bison flex perl kmod libssl-dev libelf-dev \
+    ca-certificates curl git python3 xz-utils bzip2 zip unzip cpio file procps \
+    gcc g++ make cmake bc bison flex perl kmod libssl-dev libelf-dev pkg-config gettext \
     gcc-arm-linux-gnueabi g++-arm-linux-gnueabi \
     u-boot-tools parted dosfstools e2fsprogs kpartx mount lzop lz4 qemu-user openjdk-21-jdk-headless
 
@@ -31,4 +31,4 @@ mkdir -p build/.stamps
 touch build/.stamps/firmware.stamp
 bash scripts/build_bt_minimal.sh
 touch build/.stamps/bt_minimal.stamp
-EV3_IDEA=$idea ./build.sh release
+EV3_IDEA=$idea SKIP_ANDROID=1 ./build.sh release

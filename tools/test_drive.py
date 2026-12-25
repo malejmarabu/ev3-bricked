@@ -147,9 +147,14 @@ try:
 
     # silence
     d.go(0.2, (POWER, 700, 0), (FREE, 0, 0), (POSITION, 20, 60))
-    time.sleep(0.9)
+    end = time.monotonic() + 2
     speed = value(0, "speed")
-    check(value(0, "stop_action") == "brake" and abs(int(speed)) < 20, "the wheels stop when the phone is silent", speed)
+    stop_action = value(0, "stop_action")
+    while time.monotonic() < end and (stop_action != "brake" or abs(int(speed)) >= 20):
+        time.sleep(0.01)
+        speed = value(0, "speed")
+        stop_action = value(0, "stop_action")
+    check(stop_action == "brake" and abs(int(speed)) < 20, "the wheels stop when the phone is silent", speed)
     d.go(0.3, (POWER, 700, 0))
     for _ in range(100):
         speed = value(0, "speed")

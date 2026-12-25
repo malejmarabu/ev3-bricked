@@ -1,5 +1,9 @@
 name: test
-on: [push, pull_request, workflow_call]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
 permissions:
   contents: read
 defaults:
@@ -22,6 +26,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
       - run: yes 2>/dev/null | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" >/dev/null || [[ -d "$ANDROID_HOME/platforms/android-37.2" ]]
       - run: scripts/test_android.sh assembleRelease 2>&1 | tee /tmp/log
       - if: failure()

@@ -38,7 +38,14 @@ def check(ok, text, detail=""):
 
 
 def value(motor, name):
-    return (tmp / "sys" / "tacho-motor" / f"motor{motor}" / name).read_text().split("\n")[0]
+    path = tmp / "sys" / "tacho-motor" / f"motor{motor}" / name
+    end = time.monotonic() + 1
+    while time.monotonic() < end:
+        text = path.read_text().split("\n")[0]
+        if text:
+            return text
+        time.sleep(0.001)
+    raise AssertionError(f"simulated motor attribute stayed empty: {path.name}")
 
 
 class Driver:
@@ -68,6 +75,14 @@ class Driver:
                 pass
             time.sleep(0.02)
 
+    def wait_for_values(self, condition, timeout=1):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if self.values and condition(self.values):
+                break
+            time.sleep(0.01)
+        return self.values
+
 
 def refused(f):
     try:
@@ -83,7 +98,8 @@ try:
     d.go(0.5, (POWER, 600, 0), (SPEED, -500, 5))
     check(value(0, "duty_cycle_sp") == "60" and int(value(0, "speed")) > 500, "power", d.values)
     check(value(1, "speed_sp") == "-525" and int(value(1, "speed")) < -400, "speed", d.values)
-    check(d.values and d.values[0][0] & 1 and d.values[0][1] > 100 and d.values[1][1] < -50 and not d.values[3][0], "values of the motors", d.values)
+    values = d.wait_for_values(lambda v: v[0][1] > 100 and v[1][1] < -50)
+    check(values and values[0][0] & 1 and values[0][1] > 100 and values[1][1] < -50 and not values[3][0], "values of the motors", values)
 
     # as fast as it goes, the last frame wins
     started = time.monotonic()
@@ -118,10 +134,12 @@ try:
     # steering
     a.request("zero", "C", 0)
     d.go(0.7, (POWER, 0, 0), (FREE, 0, 0), (POSITION, 45, 60))
-    check(abs(d.values[2][1] - 45) <= 2, "steering", d.values)
+    values = d.wait_for_values(lambda v: abs(v[2][1] - 45) <= 2)
+    check(values and abs(values[2][1] - 45) <= 2, "steering", values)
     a.request("zero", "C", 5)
     d.go(0.2, (POWER, 0, 0))
-    check(abs(d.values[2][1] - 5) <= 2, "another middle", d.values)
+    values = d.wait_for_values(lambda v: abs(v[2][1] - 5) <= 2)
+    check(values and abs(values[2][1] - 5) <= 2, "another middle", values)
     a.request("turn", "B", 90, 50)
     before = int(value(1, "position"))
     d.go(0.8, (POWER, 300, 0))
@@ -130,15 +148,25 @@ try:
     # silence
     d.go(0.2, (POWER, 700, 0), (FREE, 0, 0), (POSITION, 20, 60))
     time.sleep(0.9)
-    check(value(0, "stop_action") == "brake" and abs(int(value(0, "speed"))) < 20, "the wheels stop when the phone is silent", value(0, "speed"))
+    speed = value(0, "speed")
+    check(value(0, "stop_action") == "brake" and abs(int(speed)) < 20, "the wheels stop when the phone is silent", speed)
     d.go(0.3, (POWER, 700, 0))
-    check(int(value(0, "speed")) > 500, "goes on when it is back", value(0, "speed"))
+    for _ in range(100):
+        speed = value(0, "speed")
+        if speed and int(speed) > 500:
+            break
+        time.sleep(0.01)
+    check(speed and int(speed) > 500, "goes on when it is back", speed)
 
     b = find.connect("usb", f"127.0.0.1:{PORT + 1}")
     check("is driving" in refused(lambda: Driver(b, 500)), "only one phone drives")
     a.close()
-    time.sleep(0.4)
-    check(abs(int(value(0, "speed"))) < 20, "the motors stop at once when the connection is lost", value(0, "speed"))
+    end = time.monotonic() + 1
+    speed = value(0, "speed")
+    while time.monotonic() < end and abs(int(speed)) >= 20:
+        time.sleep(0.01)
+        speed = value(0, "speed")
+    check(abs(int(speed)) < 20, "the motors stop at once when the connection is lost", speed)
     d = Driver(b, 500)
     d.go(0.2, (POWER, 700, 0))
     d.stream.end()

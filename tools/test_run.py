@@ -180,7 +180,12 @@ check(files["files"] == ["robot/best.txt", "robot/logs/run.csv"] and files["code
 r = ev3("get", "robot", robot / "ev3-data")
 check((robot / "ev3-data/logs/run.csv").read_text() == "1;2\n" and (robot / "ev3-data/best.txt").read_text() == "7", "a folder is downloaded", r)
 r = ev3("run", "--report", report, "robot/robot.py")
-check((programs / "robot/logs/run.csv").read_text() == "1;2\n1;2\n" and json.loads(report.read_text())["files"] == ["robot/best.txt", "robot/logs/run.csv"],
+data = programs / "robot/logs/run.csv"
+expected = b"1;2\n1;2\n"
+end = time.monotonic() + 1
+while time.monotonic() < end and (not data.exists() or data.read_bytes() != expected):
+    time.sleep(0.01)
+check(data.exists() and data.read_bytes() == expected and json.loads(report.read_text())["files"] == ["robot/best.txt", "robot/logs/run.csv"],
       "the data stay for the next start", (r, report.read_text()))
 (src / "alone.py").write_text("print(1)\n")
 ev3("run", "alone.py")

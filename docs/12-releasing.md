@@ -32,7 +32,7 @@ To build the files without publishing a release, go to `Actions` â†’ `release` â
 ```bash
 git -c protocol.file.allow=always clone --recursive ../github/ev3-bricked /var/tmp/ev3-release
 cd /var/tmp/ev3-release
-mkdir -p build/.stamps && touch build/.stamps/firmware.stamp build/.stamps/bt_minimal.stamp   # PRU firmware and Bluetooth programs are already built
+mkdir -p build/.stamps && touch build/.stamps/firmware.stamp   # PRU firmware is already built
 sudo make release
 ```
 

@@ -25,7 +25,10 @@ fi
 
 # the version of the kernel has the commit in it
 git config --global --add safe.directory '*'
-# The firmware of PRU1 and the Bluetooth programs in git are ready.
+# The firmware of PRU1 is ready. D-Bus and BlueZ have to rebuild their sysroot even
+# though the final Bluetooth programs are already in rootfs_overlay.
 mkdir -p build/.stamps
-touch build/.stamps/firmware.stamp build/.stamps/bt_minimal.stamp
+touch build/.stamps/firmware.stamp
+bash scripts/build_bt_minimal.sh
+touch build/.stamps/bt_minimal.stamp
 EV3_IDEA=$idea ./build.sh release

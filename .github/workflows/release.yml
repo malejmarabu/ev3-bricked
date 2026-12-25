@@ -42,7 +42,7 @@ jobs:
           path: output/release/
           if-no-files-found: error
 
-  # only with an own key in the secrets, see docs/12-releasing.md
+  # The app is always built; only a release signed with the author's key is published.
   android:
     needs: version
     runs-on: ubuntu-latest
@@ -51,19 +51,18 @@ jobs:
       EV3_ANDROID_PASSWORD: ${{ secrets.EV3_ANDROID_PASSWORD }}
     steps:
       - if: env.KEY == ''
-        run: echo "::notice::there is no key in the secrets, the release is without the app for Android"
-      - if: env.KEY != ''
-        uses: actions/checkout@v7
-      - if: env.KEY != ''
-        uses: actions/setup-java@v6
+        run: echo "::notice::building the app with a debug key; it will not be included in the release without the author's signing key"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
-      - if: env.KEY != ''
-        run: |
+      - run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" >/dev/null
-          export EV3_ANDROID_KEY="$RUNNER_TEMP/key.jks"
-          base64 -d <<<"$KEY" >"$EV3_ANDROID_KEY"
+          if [[ -n "$KEY" ]]; then
+            export EV3_ANDROID_KEY="$RUNNER_TEMP/key.jks"
+            base64 -d <<<"$KEY" >"$EV3_ANDROID_KEY"
+          fi
           ./build.sh android
       - if: env.KEY != ''
         uses: actions/upload-artifact@v7

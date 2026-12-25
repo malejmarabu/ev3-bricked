@@ -9,7 +9,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -q -y --no-install-recommends \
     ca-certificates curl git python3 xz-utils zip unzip cpio file procps \
-    gcc g++ make cmake bc bison flex perl kmod libssl-dev libelf-dev pkg-config \
+    gcc g++ make cmake bc bison flex perl kmod libssl-dev libelf-dev pkg-config gettext \
     gcc-arm-linux-gnueabi g++-arm-linux-gnueabi \
     u-boot-tools parted dosfstools e2fsprogs kpartx mount lzop lz4 qemu-user openjdk-21-jdk-headless
 

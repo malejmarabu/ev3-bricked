@@ -64,6 +64,11 @@ jobs:
             base64 -d <<<"$KEY" >"$EV3_ANDROID_KEY"
           fi
           ./build.sh android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-validation
+          path: output/tools/ev3-bricked-*.apk
+          if-no-files-found: error
       - if: env.KEY != ''
         uses: actions/upload-artifact@v7
         with:
@@ -80,9 +85,17 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      KEY: ${{ secrets.EV3_ANDROID_KEY_BASE64 }}
     steps:
       - uses: actions/download-artifact@v8
         with:
+          name: system
+          path: files
+          merge-multiple: true
+      - if: env.KEY != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: android
           path: files
           merge-multiple: true
       - run: |

@@ -96,7 +96,7 @@ Debugging, compiling Java and C++, updating the system and installing Java. That
 
 You need JDK 21 and the [Android SDK](https://developer.android.com/studio) in `~/android-sdk` or in `ANDROID_HOME` (`platforms;android-37.2`, `build-tools;36.0.0`).
 
-The release workflow always builds the app. It includes the APK in the release only when the author's signing key is configured; otherwise it builds with a debug key for validation.
+The release workflow always builds the app. Without the author's signing key it uses a debug key and attaches the APK to the workflow run for validation, but does not include it in the release. With the signing key configured, the signed APK is included in the release.
 
 ```bash
 make android               # output/tools/ev3-bricked-<version>.apk

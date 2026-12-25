@@ -31,4 +31,4 @@ mkdir -p build/.stamps
 touch build/.stamps/firmware.stamp
 bash scripts/build_bt_minimal.sh
 touch build/.stamps/bt_minimal.stamp
-EV3_IDEA=$idea ./build.sh release
+EV3_IDEA=$idea SKIP_ANDROID=1 ./build.sh release
